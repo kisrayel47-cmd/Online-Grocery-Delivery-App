@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edge Computing Resource Management Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .status-online {
+            animation: pulse-green 2s infinite;
+        }
+        .status-warning {
+            animation: pulse-yellow 2s infinite;
+        }
+        .status-offline {
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-green {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        @keyframes pulse-yellow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        @keyframes pulse-red {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-full">
+    <div class="min-h-full">
+        <!-- Header -->
+        <header class="gradient-bg shadow-lg">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-6">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <svg class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <h1 class="text-2xl font-bold text-white">Edge Computing Dashboard</h1>
+                            <p class="text-indigo-100">Resource Management & Monitoring</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button id="refreshBtn" class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-4 py-2 rounded-lg transition-all duration-200">
+                            <svg class="h-5 w-5 inline mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Refresh
+                        </button>
+                        <div class="text-white text-sm">
+                            Last updated: <span id="lastUpdated">--:--:--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <!-- Overview Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-md p-6 card-hover">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">Active Nodes</dt>
+                                <dd class="text-lg font-medium text-gray-900" id="activeNodes">12</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-md p-6 card-hover">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">Total CPU Usage</dt>
+                                <dd class="text-lg font-medium text-gray-900" id="totalCpu">68%</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-md p-6 card-hover">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M3 12v3c0 1.657 3.134 3 7 3s7-1.343 7-3v-3c0 1.657-3.134 3-7 3s-7-1.343-7-3z"/>
+                                    <path d="M3 7v3c0 1.657 3.134 3 7 3s7-1.343 7-3V7c0 1.657-3.134 3-7 3S3 8.657 3 7z"/>
+                                    <path d="M17 5c0 1.657-3.134 3-7 3S3 6.657 3 5s3.134-3 7-3 7 1.343 7 3z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">Memory Usage</dt>
+                                <dd class="text-lg font-medium text-gray-900" id="totalMemory">4.2 GB</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-md p-6 card-hover">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-yellow-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">Network Traffic</dt>
+                                <dd class="text-lg font-medium text-gray-900" id="networkTraffic">2.1 GB/s</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Edge Nodes List -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl shadow-md">
+                        <div class="px-6 py-4 border-b border-gray-200">
+                            <h3 class="text-lg font-medium text-gray-900">Edge Nodes Status</h3>
+                        </div>
+                        <div class="p-6">
+                            <div id="nodesList" class="space-y-4">
+                                <!-- Nodes will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resource Allocation Chart -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-xl shadow-md">
+                        <div class="px-6 py-4 border-b border-gray-200">
+                            <h3 class="text-lg font-medium text-gray-900">Resource Allocation</h3>
+                        </div>
+                        <div class="p-6">
+                            <canvas id="resourceChart" width="300" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Metrics -->
+            <div class="mt-8">
+                <div class="bg-white rounded-xl shadow-md">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h3 class="text-lg font-medium text-gray-900">Performance Metrics</h3>
+                    </div>
+                    <div class="p-6">
+                        <canvas id="performanceChart" width="800" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Node Management Actions -->
+            <div class="mt-8">
+                <div class="bg-white rounded-xl shadow-md">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h3 class="text-lg font-medium text-gray-900">Node Management</h3>
+                    </div>
+                    <div class="p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <button id="addNodeBtn" class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200">
+                                Add New Node
+                            </button>
+                            <button id="scaleResourcesBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200">
+                                Scale Resources
+                            </button>
+                            <button id="optimizeBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200">
+                                Auto Optimize
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Sample data for edge nodes
+        let edgeNodes = [
+            { id: 'edge-001', name: 'US-East-1', status: 'online', cpu: 45, memory: 62, network: 1.2, location: 'New York' },
+            { id: 'edge-002', name: 'US-West-1', status: 'online', cpu: 78, memory: 45, network: 2.1, location: 'California' },
+            { id: 'edge-003', name: 'EU-Central-1', status: 'warning', cpu: 89, memory: 91, network: 0.8, location: 'Frankfurt' },
+            { id: 'edge-004', name: 'Asia-Pacific-1', status: 'online', cpu: 34, memory: 28, network: 1.5, location: 'Singapore' },
+            { id: 'edge-005', name: 'Canada-Central-1', status: 'offline', cpu: 0, memory: 0, network: 0, location: 'Toronto' },
+            { id: 'edge-006', name: 'UK-South-1', status: 'online', cpu: 56, memory: 73, network: 1.8, location: 'London' }
+        ];
+
+        // Initialize charts
+        let resourceChart, performanceChart;
+
+        function initializeCharts() {
+            // Resource Allocation Pie Chart
+            const resourceCtx = document.getElementById('resourceChart').getContext('2d');
+            resourceChart = new Chart(resourceCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['CPU', 'Memory', 'Storage', 'Network'],
+                    datasets: [{
+                        data: [35, 25, 25, 15],
+                        backgroundColor: ['#3B82F6', '#8B5CF6', '#10B981', '#F59E0B'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Performance Metrics Line Chart
+            const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+            performanceChart = new Chart(performanceCtx, {
+                type: 'line',
+                data: {
+                    labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '24:00'],
+                    datasets: [
+                        {
+                            label: 'CPU Usage (%)',
+                            data: [45, 52, 68, 75, 82, 71, 58],
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Memory Usage (%)',
+                            data: [38, 45, 55, 62, 68, 59, 48],
+                            borderColor: '#8B5CF6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Network Traffic (GB/s)',
+                            data: [1.2, 1.8, 2.1, 2.5, 2.8, 2.2, 1.6],
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        function getStatusColor(status) {
+            switch(status) {
+                case 'online': return 'text-green-600';
+                case 'warning': return 'text-yellow-600';
+                case 'offline': return 'text-red-600';
+                default: return 'text-gray-600';
+            }
+        }
+
+        function getStatusBadge(status) {
+            switch(status) {
+                case 'online': return 'bg-green-100 text-green-800';
+                case 'warning': return 'bg-yellow-100 text-yellow-800';
+                case 'offline': return 'bg-red-100 text-red-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function getProgressBarColor(value) {
+            if (value >= 80) return 'bg-red-500';
+            if (value >= 60) return 'bg-yellow-500';
+            return 'bg-green-500';
+        }
+
+        function renderNodes() {
+            const nodesList = document.getElementById('nodesList');
+            nodesList.innerHTML = '';
+
+            edgeNodes.forEach(node => {
+                const nodeElement = document.createElement('div');
+                nodeElement.className = 'border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow duration-200';
+                
+                nodeElement.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center">
+                            <div class="w-3 h-3 rounded-full mr-3 status-${node.status} ${getStatusColor(node.status).replace('text-', 'bg-')}"></div>
+                            <div>
+                                <h4 class="font-medium text-gray-900">${node.name}</h4>
+                                <p class="text-sm text-gray-500">${node.location}</p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-1 text-xs font-medium rounded-full ${getStatusBadge(node.status)}">
+                            ${node.status.toUpperCase()}
+                        </span>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">CPU</span>
+                            <span class="text-sm font-medium">${node.cpu}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="progress-bar h-2 rounded-full ${getProgressBarColor(node.cpu)}" style="width: ${node.cpu}%"></div>
+                        </div>
+                        
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">Memory</span>
+                            <span class="text-sm font-medium">${node.memory}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="progress-bar h-2 rounded-full ${getProgressBarColor(node.memory)}" style="width: ${node.memory}%"></div>
+                        </div>
+                        
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">Network</span>
+                            <span class="text-sm font-medium">${node.network} GB/s</span>
+                        </div>
+                    </div>
+                `;
+                
+                nodesList.appendChild(nodeElement);
+            });
+        }
+
+        function updateOverviewStats() {
+            const activeNodes = edgeNodes.filter(node => node.status === 'online').length;
+            const totalCpu = Math.round(edgeNodes.reduce((sum, node) => sum + node.cpu, 0) / edgeNodes.length);
+            const totalMemory = (edgeNodes.reduce((sum, node) => sum + (node.memory * 0.1), 0)).toFixed(1);
+            const totalNetwork = edgeNodes.reduce((sum, node) => sum + node.network, 0).toFixed(1);
+
+            document.getElementById('activeNodes').textContent = activeNodes;
+            document.getElementById('totalCpu').textContent = ${totalCpu}%;
+            document.getElementById('totalMemory').textContent = ${totalMemory} GB;
+            document.getElementById('networkTraffic').textContent = ${totalNetwork} GB/s;
+        }
+
+        function updateLastUpdated() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            document.getElementById('lastUpdated').textContent = timeString;
+        }
+
+        function simulateDataUpdate() {
+            edgeNodes.forEach(node => {
+                if (node.status === 'online') {
+                    // Simulate small random changes in metrics
+                    node.cpu = Math.max(0, Math.min(100, node.cpu + (Math.random() - 0.5) * 10));
+                    node.memory = Math.max(0, Math.min(100, node.memory + (Math.random() - 0.5) * 8));
+                    node.network = Math.max(0, node.network + (Math.random() - 0.5) * 0.3);
+                }
+            });
+            
+            renderNodes();
+            updateOverviewStats();
+            updateLastUpdated();
+        }
+
+        // Event listeners
+        document.getElementById('refreshBtn').addEventListener('click', function() {
+            simulateDataUpdate();
+            
+            // Add visual feedback
+            this.classList.add('animate-spin');
+            setTimeout(() => {
+                this.classList.remove('animate-spin');
+            }, 1000);
+        });
+
+        document.getElementById('addNodeBtn').addEventListener('click', function() {
+            const newNodeId = edge-${String(edgeNodes.length + 1).padStart(3, '0')};
+            const locations = ['Tokyo', 'Sydney', 'Mumbai', 'São Paulo', 'Mexico City'];
+            const randomLocation = locations[Math.floor(Math.random() * locations.length)];
+            
+            const newNode = {
+                id: newNodeId,
+                name: ${randomLocation.split(' ')[0]}-${Math.floor(Math.random() * 3) + 1},
+                status: 'online',
+                cpu: Math.floor(Math.random() * 60) + 20,
+                memory: Math.floor(Math.random() * 60) + 20,
+                network: Math.random() * 2 + 0.5,
+                location: randomLocation
+            };
+            
+            edgeNodes.push(newNode);
+            renderNodes();
+            updateOverviewStats();
+            
+            // Show success message
+            const button = this;
+            const originalText = button.textContent;
+            button.textContent = 'Node Added!';
+            button.classList.remove('bg-green-600', 'hover:bg-green-700');
+            button.classList.add('bg-green-500');
+            
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.classList.remove('bg-green-500');
+                button.classList.add('bg-green-600', 'hover:bg-green-700');
+            }, 2000);
+        });
+
+        document.getElementById('scaleResourcesBtn').addEventListener('click', function() {
+            // Simulate resource scaling by reducing high usage nodes
+            edgeNodes.forEach(node => {
+                if (node.status === 'online') {
+                    if (node.cpu > 80) node.cpu = Math.max(50, node.cpu - 20);
+                    if (node.memory > 80) node.memory = Math.max(50, node.memory - 20);
+                }
+            });
+            
+            renderNodes();
+            updateOverviewStats();
+            
+            // Show success message
+            const button = this;
+            const originalText = button.textContent;
+            button.textContent = 'Resources Scaled!';
+            button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            button.classList.add('bg-blue-500');
+            
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.classList.remove('bg-blue-500');
+                button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+            }, 2000);
+        });
+
+        document.getElementById('optimizeBtn').addEventListener('click', function() {
+            // Simulate optimization by balancing loads
+            const totalCpu = edgeNodes.reduce((sum, node) => sum + (node.status === 'online' ? node.cpu : 0), 0);
+            const activeNodes = edgeNodes.filter(node => node.status === 'online').length;
+            const avgCpu = totalCpu / activeNodes;
+            
+            edgeNodes.forEach(node => {
+                if (node.status === 'online') {
+                    // Move towards average
+                    node.cpu = Math.round((node.cpu + avgCpu) / 2);
+                    node.memory = Math.max(20, Math.min(70, node.memory + (Math.random() - 0.5) * 20));
+                }
+            });
+            
+            renderNodes();
+            updateOverviewStats();
+            
+            // Show success message
+            const button = this;
+            const originalText = button.textContent;
+            button.textContent = 'Optimized!';
+            button.classList.remove('bg-purple-600', 'hover:bg-purple-700');
+            button.classList.add('bg-purple-500');
+            
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.classList.remove('bg-purple-500');
+                button.classList.add('bg-purple-600', 'hover:bg-purple-700');
+            }, 2000);
+        });
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            renderNodes();
+            updateOverviewStats();
+            updateLastUpdated();
+            
+            // Auto-refresh every 30 seconds
+            setInterval(simulateDataUpdate, 30000);
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99382628727e3226',t:'MTc2MTI5NTAxMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
